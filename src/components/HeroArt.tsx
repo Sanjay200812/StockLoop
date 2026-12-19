@@ -4,8 +4,9 @@ import { useEffect, useRef } from 'react';
  * The home page's top section picture:
  *  - a dotted 3D map of India that stays still, with Guntur (where
  *    StockLoop's shops are) linked to big cities by arcs with parcels moving along;
- *  - around it, a field of short dashes that turn to point at the mouse and
- *    light up in a soft ring around it (on phones the ring drifts by itself).
+ *  - around it, a field of dots that appears only while the mouse moves over
+ *    this section: they light up in a soft ring around the pointer and fade
+ *    away when it stops or leaves (nothing shows on touch screens).
  *
  * Kept light: it lives only inside that section, draws only while the section is
  * on screen and the tab is open, and with "reduce motion" draws one still picture.
@@ -30,10 +31,11 @@ const HOME: [number, number] = [80.45, 16.3]; // Guntur
 const CITIES: [number, number][] = [
   [77.2, 28.6], [72.9, 19.1], [88.4, 22.6], [80.3, 13.1], [77.6, 13.0], [78.5, 17.4], [75.8, 26.9], [85.1, 25.6],
 ];
-const GREEN = [24, 121, 78];
-const LIGHT = [70, 160, 115];
+// Steel and green, to sit on the dark gunmetal hero.
+const GREEN = [52, 168, 108];
+const LIGHT = [150, 170, 162];
 const GOLD = [212, 164, 58];
-const PALETTE = ['#18794e', '#2a9a66', '#46b583', '#7cc49a', '#d4a43a', '#2a9a66'];
+const PALETTE = ['#2fa36b', '#46b583', '#7fdcac', '#aeb8b3', '#d4a43a', '#46b583'];
 const GAP = 26;
 
 type P = { x: number; y: number };
@@ -80,12 +82,14 @@ export function HeroArt() {
     const sctx = still.getContext('2d')!;
 
     let w = 0, h = 0, cx = 0, cy = 0, S = 0, wide = true, dpr = 1;
-    let dashes: { x: number; y: number }[] = [];
+    let dots: { x: number; y: number }[] = [];
     let arcs: P[][] = [];
     let pin: P = { x: 0, y: 0 };
     let t = 0;
     const ring = { x: -999, y: -999 };
     let mouse: P | null = null;
+    let movedAt = -1e9; // when the mouse last moved over the section
+    let energy = 0; // 0 = field hidden, 1 = fully shown
     let frame = 0, visible = true, last = 0;
 
     // Fixed 3D view of the flat map: tilted back a little, with perspective.
@@ -118,13 +122,13 @@ export function HeroArt() {
       cy = wide ? h * 0.5 : h * 0.31;
 
       const mask = SHAPE.map((p) => project({ x: p.x * 1.08, y: p.y * 1.08 }));
-      dashes = [];
+      dots = [];
       let seed = 11;
       const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
       for (let y = GAP / 2; y < h; y += GAP) {
         for (let x = GAP / 2; x < w; x += GAP) {
           const px = x + rand() * 8, py = y + rand() * 8;
-          if (!inside(px, py, mask)) dashes.push({ x: px, y: py });
+          if (!inside(px, py, mask)) dots.push({ x: px, y: py });
         }
       }
       const home = flat(...HOME);
@@ -143,12 +147,9 @@ export function HeroArt() {
     const paintStill = () => {
       if (!w || !h) return;
       sctx.clearRect(0, 0, w, h);
-      // faint resting dots of the field
-      sctx.fillStyle = rgba(GREEN, 0.12);
-      for (const d of dashes) sctx.fillRect(d.x - 0.8, d.y - 0.8, 1.6, 1.6);
       // India: a soft shadow below, then the dots (gives it depth)
       const dot = wide ? 2.6 : 2.1;
-      sctx.fillStyle = 'rgba(15,60,40,0.07)';
+      sctx.fillStyle = 'rgba(0,0,0,0.45)';
       for (const d of MAP_DOTS) {
         const q = project(d, 0.05);
         sctx.fillRect(q.x - dot * 0.6, q.y - dot * 0.6, dot * 1.2 * q.s, dot * 1.2 * q.s);
@@ -162,11 +163,14 @@ export function HeroArt() {
         sctx.fillRect(q.x - r / 2, q.y - r / 2, r, r);
       }
       // trade arcs and city dots
-      sctx.lineWidth = 1.4;
-      sctx.strokeStyle = rgba(GREEN, 0.45);
+      sctx.lineWidth = 2;
+      sctx.lineCap = 'round';
+      sctx.setLineDash([0.1, 6]); // dotted routes, like the dot field
+      sctx.strokeStyle = rgba(GREEN, 0.7);
       sctx.beginPath();
       for (const pts of arcs) pts.forEach((p, i) => (i ? sctx.lineTo(p.x, p.y) : sctx.moveTo(p.x, p.y)));
       sctx.stroke();
+      sctx.setLineDash([]);
       sctx.fillStyle = rgba(GREEN, 0.9);
       for (const pts of arcs) {
         sctx.beginPath();
@@ -190,26 +194,25 @@ export function HeroArt() {
       ctx.drawImage(still, 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // the cursor field: only dashes near the ring move, the rest are the still dots
-      const R = wide ? 150 : 110, SP = wide ? 80 : 60, reach = R + SP * 2.4;
-      ctx.lineCap = 'round';
-      for (const d of dashes) {
-        const dx = d.x - ring.x, dy = d.y - ring.y;
-        if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
-        const dist = Math.hypot(dx, dy);
-        if (dist > reach) continue;
-        const g = Math.exp(-((dist - R) * (dist - R)) / (2 * SP * SP));
-        if (g < 0.05) continue;
-        const ang = Math.atan2(dy, dx);
-        const len = 1.4 + 7 * g;
-        const ux = Math.cos(ang) * len * 0.5, uy = Math.sin(ang) * len * 0.5;
-        ctx.globalAlpha = 0.1 + 0.75 * g;
-        ctx.strokeStyle = PALETTE[Math.floor(((ang + Math.PI) / (Math.PI * 2)) * PALETTE.length) % PALETTE.length];
-        ctx.lineWidth = 1.2 + g * 1.3;
-        ctx.beginPath();
-        ctx.moveTo(d.x - ux, d.y - uy);
-        ctx.lineTo(d.x + ux, d.y + uy);
-        ctx.stroke();
+      // the cursor field: dots around the pointer, only while the mouse moves here
+      if (energy > 0.01) {
+        const R = 130, SP = 70, reach = R + SP * 2.4;
+        for (const d of dots) {
+          const dx = d.x - ring.x, dy = d.y - ring.y;
+          if (dx > reach || dx < -reach || dy > reach || dy < -reach) continue;
+          const dist = Math.hypot(dx, dy);
+          if (dist > reach) continue;
+          const g = Math.exp(-((dist - R) * (dist - R)) / (2 * SP * SP)) * energy;
+          if (g < 0.04) continue;
+          const ang = Math.atan2(dy, dx);
+          // each dot is pushed a little away from the pointer as the ring passes
+          const push = 6 * g;
+          ctx.globalAlpha = 0.15 + 0.8 * g;
+          ctx.fillStyle = PALETTE[Math.floor(((ang + Math.PI) / (Math.PI * 2)) * PALETTE.length) % PALETTE.length];
+          ctx.beginPath();
+          ctx.arc(d.x + Math.cos(ang) * push, d.y + Math.sin(ang) * push, 1 + 2.6 * g, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
 
@@ -235,11 +238,17 @@ export function HeroArt() {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
       t += dt;
-      // The ring follows the mouse; without one it drifts slowly by itself.
-      const target = mouse ?? { x: w * (wide ? 0.32 : 0.45) + Math.sin(t * 0.35) * w * 0.22, y: h * 0.5 + Math.sin(t * 0.5) * h * 0.3 };
-      if (ring.x < -900) Object.assign(ring, target);
-      ring.x += (target.x - ring.x) * 0.12;
-      ring.y += (target.y - ring.y) * 0.12;
+      // The field shows while the mouse moves over the section, and fades out
+      // about a second after it stops or leaves. The ring follows the mouse.
+      const moving = mouse !== null && now - movedAt < 900;
+      energy += ((moving ? 1 : 0) - energy) * (moving ? 0.18 : 0.07);
+      if (energy < 0.01 && !moving) energy = 0;
+      if (mouse) {
+        if (ring.x < -900 || energy === 0) Object.assign(ring, mouse);
+        ring.x += (mouse.x - ring.x) * 0.2;
+        ring.y += (mouse.y - ring.y) * 0.2;
+      }
+      canvas.dataset.field = energy > 0.05 ? 'on' : 'off';
       draw();
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);
     };
@@ -257,6 +266,7 @@ export function HeroArt() {
       if (e.pointerType !== 'mouse') return;
       const r = box.getBoundingClientRect();
       mouse = { x: e.clientX - r.left, y: e.clientY - r.top };
+      movedAt = performance.now();
     };
     const onLeave = () => {
       mouse = null;
@@ -264,11 +274,8 @@ export function HeroArt() {
     const onVis = () => (document.hidden ? stop() : start());
 
     resize();
-    if (calm) {
-      ring.x = w * 0.3;
-      ring.y = h * 0.5;
-      draw();
-    }
+    canvas.dataset.field = 'off';
+    if (calm) draw();
     const ro = new ResizeObserver(resize);
     ro.observe(box);
     const io = new IntersectionObserver(([e]) => {

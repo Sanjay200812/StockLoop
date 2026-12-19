@@ -261,11 +261,20 @@ async function flow(browser, label, contextOptions, app) {
   const heroBox = await hero.boundingBox();
   const globeBox = await globe.boundingBox();
   expect(globeBox.y >= heroBox.y - 1 && globeBox.y + globeBox.height <= heroBox.y + heroBox.height + 1, 'the animation stays inside the top section (not over the rest of the page or the footer)');
+  const field = () => globe.getAttribute('data-field');
+  await page.waitForTimeout(600);
+  expect((await field()) === 'off', 'the dot field is hidden until the mouse moves over the top section');
   if (label === 'desktop') {
-    await page.mouse.move(heroBox.x + heroBox.width * 0.8, heroBox.y + heroBox.height * 0.3, { steps: 6 });
-    await page.waitForTimeout(300);
+    await page.mouse.move(heroBox.x + heroBox.width * 0.3, heroBox.y + heroBox.height * 0.5);
+    await page.mouse.move(heroBox.x + heroBox.width * 0.45, heroBox.y + heroBox.height * 0.4, { steps: 8 });
+    await page.waitForTimeout(250);
+    expect((await field()) === 'on', 'moving the mouse over the top section shows the dots around it');
+    await shot('00e-hero');
+    await page.waitForTimeout(2200);
+    expect((await field()) === 'off', 'when the mouse stops, the dots fade away');
+  } else {
+    await shot('00e-hero');
   }
-  await shot('00e-hero');
   const countFrames = () => page.evaluate(() => new Promise((done) => {
     let n = 0;
     const orig = window.requestAnimationFrame;
