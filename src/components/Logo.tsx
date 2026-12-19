@@ -24,7 +24,7 @@ export function Logo({ tagline = true }: { tagline?: boolean }) {
       <LogoMark />
       <span className="logo-text">
         <span className="brand-name">StockLoop</span>
-        {tagline && <span className="brand-tag">{t('Extra stock, nearby shops')}</span>}
+        {tagline && <span className="brand-tag">{t('Spare stock, shared nearby')}</span>}
       </span>
     </span>
   );

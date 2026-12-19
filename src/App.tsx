@@ -392,7 +392,7 @@ function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <Logo />
-          <p className="muted small">{t('Nearby shops buy, sell and swap extra stock. Pick it up the same day and pay the seller at pickup.')}</p>
+          <p className="muted small">{t('Shops in your neighbourhood buy, sell and swap spare stock. Collect it the same day and pay the seller in person.')}</p>
         </div>
         <nav aria-label={t('Shop')}>
           <h2>{t('Shop')}</h2>
@@ -410,7 +410,7 @@ function Footer() {
         <nav aria-label={t('Help')}>
           <h2>{t('Help')}</h2>
           <Link to="/contact">{t('Contact us')}</Link>
-          <span className="muted small">{t('Payment happens offline at pickup. StockLoop never takes money.')}</span>
+          <span className="muted small">{t('You pay the seller in person when you collect. StockLoop never handles your money.')}</span>
           <LanguageSwitch />
         </nav>
       </div>

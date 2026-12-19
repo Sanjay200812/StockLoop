@@ -194,8 +194,8 @@ export default function FindStock() {
       {!loading && !session && (
         <aside className="join-banner" aria-label={t('For shop owners')}>
           <div>
-            <strong>{t('Run a shop with extra stock?')}</strong>
-            <span>{t('List it for nearby shops in a few minutes. Buyers pay you at pickup.')}</span>
+            <strong>{t('Got stock sitting on your shelves?')}</strong>
+            <span>{t('Turn it into cash. List it in a few minutes and nearby shops pay you when they collect.')}</span>
           </div>
           <div className="join-actions">
             <Link className="btn btn-primary" to="/signup">
@@ -252,17 +252,17 @@ function Welcome({ busy, failed, onLocate, onChoose, areas, onOpen }: {
         <li>
           <span className="how-num">1</span>
           <strong>{t('Choose your area')}</strong>
-          <span>{t('Guntur, Narasaraopet or Mothadaka.')}</span>
+          <span>{t('We cover Guntur, Narasaraopet and Mothadaka.')}</span>
         </li>
         <li>
           <span className="how-num">2</span>
-          <strong>{t('Open a store')}</strong>
-          <span>{t('See its stock, prices, pickup times and what it needs.')}</span>
+          <strong>{t('Browse a shop')}</strong>
+          <span>{t('See what it has, the prices, when to collect and what it is looking for.')}</span>
         </li>
         <li>
           <span className="how-num">3</span>
-          <strong>{t('Order or swap')}</strong>
-          <span>{t('The seller holds it for you. Pay at pickup.')}</span>
+          <strong>{t('Reserve or swap')}</strong>
+          <span>{t('The seller keeps it aside for you. Pay when you collect.')}</span>
         </li>
       </ol>
     </div>
@@ -278,7 +278,7 @@ function Hero({ title, cue }: { title: string; cue: string | null }) {
         <p className="hero-brand">StockLoop</p>
         <h1 id="find-title" className="hero-title">{title}</h1>
         <p className="hero-lead">
-          {t('Kirana stores, bakeries, cafes and suppliers near you list the stock they have spare. Order it, pick it up the same day and pay the seller at pickup.')}
+          {t('Kirana stores, bakeries, cafes and suppliers near you list what they have spare. Reserve it in a minute, collect it the same day and pay the seller in person.')}
         </p>
         {cue && (
           <button

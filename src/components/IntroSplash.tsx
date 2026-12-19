@@ -105,7 +105,7 @@ export function IntroSplash({ onDone }: { onDone?: () => void }) {
         </svg>
         <span ref={word} className="intro-word">
           <span className="intro-name">StockLoop</span>
-          <span className="intro-tag">{t('Extra stock, nearby shops')}</span>
+          <span className="intro-tag">{t('Spare stock, shared nearby')}</span>
         </span>
       </div>
       <button type="button" className="intro-skip" onClick={finish}>
