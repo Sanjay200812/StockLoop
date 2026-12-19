@@ -23,7 +23,7 @@ import { useAsync } from '../lib/useAsync';
 import { Empty, ErrorNote, Field, Loading, Modal, SuccessNote } from '../components/ui';
 import { ArrowRightIcon, CartIcon, ChevronDownIcon, ChevronLeftIcon, CrosshairIcon, HeartIcon, PinIcon, SearchIcon } from '../components/Icons';
 import { useBasket } from '../lib/basket';
-import { StockAssistant } from '../components/StockAssistant';
+import { CHOOSE_AREA_EVENT, StockAssistant } from '../components/StockAssistant';
 import { ItemPhoto } from '../components/ItemPhoto';
 import { HeroArt } from '../components/HeroArt';
 
@@ -48,6 +48,12 @@ export default function FindStock() {
   const [locating, setLocating] = useState<Locating>({ state: 'idle' });
   const [here, setHere] = useState<Here | null>(null);
   const [picking, setPicking] = useState(false);
+  // The floating Ask AI button can ask for the area chooser from any page.
+  useEffect(() => {
+    const choose = () => setPicking(true);
+    window.addEventListener(CHOOSE_AREA_EVENT, choose);
+    return () => window.removeEventListener(CHOOSE_AREA_EVENT, choose);
+  }, []);
   const { loading, session } = useSession();
   const area = areas.data?.find((a) => a.id === areaId);
 

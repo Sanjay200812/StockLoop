@@ -837,4 +837,12 @@ export const hi: Record<string, string> = {
   "Voice search stopped. Please try again.": "बोलकर ढूंढना रुक गया। फिर कोशिश करें।",
   "Speak again": "फिर से बोलें",
   "Is this right? Search it, speak again, or edit it.": "क्या यह सही है? ढूंढें, फिर से बोलें, या बदलें।",
+  "Searching in {area}": "{area} में ढूंढ रहे हैं",
+  "You can choose the area after you ask.": "पूछने के बाद इलाका चुन सकते हैं।",
+  "Change area": "इलाका बदलें",
+  "Stop and search": "रोकें और ढूंढें",
+  "Listening… tap to search": "सुन रहे हैं… ढूंढने के लिए टैप करें",
+  "Tap and say what you need": "टैप करें और बताएं क्या चाहिए",
+  "Your browser turns your speech into text, and may use its online speech service. StockLoop does not record or keep any audio.": "आपका ब्राउज़र आपकी आवाज़ को शब्दों में बदलता है और इसके लिए अपनी ऑनलाइन सेवा इस्तेमाल कर सकता है। StockLoop कोई आवाज़ रिकॉर्ड या सेव नहीं करता।",
+  "Or type: 8 packs of takeaway boxes": "या टाइप करें: टेकअवे बॉक्स के 8 पैक",
 };

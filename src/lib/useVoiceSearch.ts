@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { builtInTerms } from './searchTerms';
 import { readLocal } from './readLocal';
 
 /**
@@ -8,28 +7,22 @@ import { readLocal } from './readLocal';
  * speech into text (Chrome and Edge do this with their online speech service),
  * and only that text is used, exactly like typed text.
  *
- * One tap = one session = at most one send. Events from a cancelled or older
- * session are ignored.
+ * One tap = one session = at most one search, sent as soon as the speaker stops.
+ * Events from a cancelled or older session are ignored.
  */
 
 export type VoiceLang = 'en-IN' | 'te-IN' | 'hi-IN';
 
 export type VoiceError = 'unsupported' | 'insecure' | 'offline' | 'blocked' | 'no-mic' | 'no-speech' | 'language' | 'failed';
 
-export type VoiceState =
-  | { kind: 'idle' }
-  | { kind: 'listening'; heard: string; interim: string }
-  | { kind: 'heard'; text: string; auto: boolean }
-  | { kind: 'error'; reason: VoiceError };
+export type VoiceState = { kind: 'idle' } | { kind: 'listening'; heard: string; interim: string } | { kind: 'error'; reason: VoiceError };
 
-/** After the last final words, wait this long for more (a natural pause). */
-const SETTLE_MS = 1600;
-/** Only a quantity so far ("8 packs ..."): wait longer for the item. */
-const SETTLE_INCOMPLETE_MS = 3500;
-/** Time to tap Edit or Cancel before the heard text is searched. */
-export const AUTO_SEND_MS = 2500;
+/** After the last final words, search this soon. */
+const SETTLE_MS = 700;
+/** Only a quantity so far ("8 packs of ..."): wait a little longer for the item. */
+const SETTLE_INCOMPLETE_MS = 2200;
 /** Stop listening this long after the last words... */
-const MAX_LISTEN_MS = 20000;
+const MAX_LISTEN_MS = 15000;
 /** ...and never more than this long after the tap (steady noise keeps "hearing" words). */
 const HARD_LIMIT_MS = 30000;
 
@@ -75,28 +68,12 @@ export function joinFinals(pieces: string[]): string {
   return out.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Sent by itself only if it sounds like a stock request: a quantity, or a product
- * we know. Anything else (often background noise heard as words) waits for a tap.
- */
-export function soundsLikeRequest(text: string): boolean {
-  const r = readLocal(text);
-  if (!r.query) return false;
-  const known = builtInTerms(r.query);
-  return r.saidQuantity || known.aliases.length > 0 || known.related.length > 0;
-}
-
 export function useVoiceSearch(onSend: (text: string) => void) {
-  const [state, setStateRaw] = useState<VoiceState>({ kind: 'idle' });
-  const current = useRef<VoiceState>(state);
-  const setState = (s: VoiceState) => {
-    current.current = s;
-    setStateRaw(s);
-  };
+  const [state, setState] = useState<VoiceState>({ kind: 'idle' });
   const session = useRef(0);
   const rec = useRef<Recognition | null>(null);
+  const doneNow = useRef<(() => void) | null>(null);
   const timers = useRef<number[]>([]);
-  const sent = useRef(new Set<number>());
   const send = useRef(onSend);
   send.current = onSend;
 
@@ -110,6 +87,7 @@ export function useVoiceSearch(onSend: (text: string) => void) {
   const cancel = useCallback(() => {
     session.current += 1;
     clearTimers();
+    doneNow.current = null;
     const r = rec.current;
     rec.current = null;
     if (r) {
@@ -121,14 +99,6 @@ export function useVoiceSearch(onSend: (text: string) => void) {
       }
     }
     setState({ kind: 'idle' });
-  }, []);
-
-  const sendOnce = useCallback((id: number, text: string) => {
-    if (id !== session.current || sent.current.has(id) || !text.trim()) return;
-    sent.current.add(id);
-    clearTimers();
-    setState({ kind: 'idle' });
-    send.current(text.trim());
   }, []);
 
   const start = useCallback(
@@ -144,34 +114,46 @@ export function useVoiceSearch(onSend: (text: string) => void) {
       const r = new Cls();
       rec.current = r;
       r.lang = lang;
-      r.continuous = true; // keeps listening through a short pause
+      r.continuous = true; // keeps listening through a short pause after the quantity
       r.interimResults = true;
       r.maxAlternatives = 1;
       let heard = '';
       let interim = '';
-      let doneAsked = false;
       let finished = false;
       const startedAt = Date.now();
       const limit = () => Math.max(0, Math.min(MAX_LISTEN_MS, startedAt + HARD_LIMIT_MS - Date.now()));
 
-      const finish = (auto: boolean) => {
-        if (id !== session.current || finished) return;
+      const end = () => {
         finished = true;
         clearTimers();
+        doneNow.current = null;
         rec.current = null;
         r.onresult = r.onerror = r.onend = null;
+      };
+      /** End the session; search `text` (once) if there is any, else offer Try again. */
+      const finish = (text: string) => {
+        if (id !== session.current || finished) return;
+        end();
         try {
           r.stop();
         } catch {
           /* already stopped */
         }
-        const text = (heard || (auto ? '' : interim)).trim();
-        if (!text) return setState({ kind: 'error', reason: 'no-speech' });
-        const send = auto && soundsLikeRequest(text);
-        setState({ kind: 'heard', text, auto: send });
-        if (send) later(() => sendOnce(id, text), AUTO_SEND_MS);
+        const words = text.trim();
+        if (!words) return setState({ kind: 'error', reason: 'no-speech' });
+        setState({ kind: 'idle' });
+        send.current(words);
       };
-
+      const fail = (reason: VoiceError) => {
+        if (id !== session.current || finished) return;
+        end();
+        try {
+          r.abort();
+        } catch {
+          /* already stopped */
+        }
+        setState({ kind: 'error', reason });
+      };
       /** Ask the browser to stop; if it never says it ended, end it ourselves. */
       const stopNow = () => {
         try {
@@ -179,8 +161,10 @@ export function useVoiceSearch(onSend: (text: string) => void) {
         } catch {
           /* already stopped */
         }
-        later(() => r.onend?.(), 2500);
+        later(() => finish(heard), 2500);
       };
+      // "Done": search what is on screen now, including words not yet final.
+      doneNow.current = () => finish(joinFinals([heard, interim]));
 
       r.onresult = (e) => {
         if (id !== session.current || finished) return;
@@ -196,11 +180,9 @@ export function useVoiceSearch(onSend: (text: string) => void) {
         setState({ kind: 'listening', heard, interim });
         clearTimers();
         later(stopNow, limit());
-        if (doneAsked) later(() => finish(Boolean(heard) && !interim), 1500);
-        else if (heard && !interim) {
-          // Only a quantity so far: give time to say the item after a pause.
-          const wait = readLocal(heard).query ? SETTLE_MS : SETTLE_INCOMPLETE_MS;
-          later(() => finish(true), wait);
+        if (heard && !interim) {
+          // Speaker stopped: search now, or a little later if only a quantity was said.
+          later(() => finish(heard), readLocal(heard).query ? SETTLE_MS : SETTLE_INCOMPLETE_MS);
         }
       };
       r.onerror = (e) => {
@@ -208,74 +190,31 @@ export function useVoiceSearch(onSend: (text: string) => void) {
         const reason: VoiceError =
           e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'blocked'
           : e.error === 'audio-capture' ? 'no-mic'
-          : e.error === 'no-speech' ? 'no-speech'
+          : e.error === 'no-speech' || e.error === 'aborted' ? 'no-speech'
           : e.error === 'network' ? 'offline'
           : e.error === 'language-not-supported' ? 'language'
-          : e.error === 'aborted' ? 'no-speech'
           : 'failed';
-        // Words already final are kept and offered (not lost) if the mic stops on an error.
-        if (heard && (reason === 'no-speech' || reason === 'offline')) return finish(reason === 'no-speech');
-        finished = true;
-        clearTimers();
-        rec.current = null;
-        setState({ kind: 'error', reason });
+        // Words already final are not lost if the mic stops on a pause or a dropped connection.
+        if (heard && (reason === 'no-speech' || reason === 'offline')) return finish(heard);
+        fail(reason);
       };
-      r.onend = () => {
-        if (id !== session.current || finished) return;
-        // The browser stopped: search only words that became final. Never send on
-        // "end" alone; nothing final means nothing is sent.
-        if (heard) finish(!doneAsked || !interim);
-        else if (doneAsked && interim) finish(false);
-        else {
-          finished = true;
-          clearTimers();
-          rec.current = null;
-          setState({ kind: 'error', reason: 'no-speech' });
-        }
-      };
-      (r as Recognition & { _done?: () => void })._done = () => {
-        doneAsked = true;
-        clearTimers();
-        later(() => finish(Boolean(heard) && !interim), 1500); // browser did not end in time
-        try {
-          r.stop(); // asks the browser to finalize what it heard
-        } catch {
-          finish(false);
-        }
-      };
+      // The browser stopped. Only final words are searched: nothing final, nothing sent.
+      r.onend = () => finish(heard);
 
       setState({ kind: 'listening', heard: '', interim: '' });
       later(stopNow, limit());
       try {
         r.start();
       } catch {
-        rec.current = null;
-        setState({ kind: 'error', reason: 'failed' });
+        fail('failed');
       }
     },
-    [cancel, sendOnce],
+    [cancel],
   );
 
-  /** "Done": stop listening now (for a browser that does not notice the end). */
-  const done = useCallback(() => {
-    (rec.current as (Recognition & { _done?: () => void }) | null)?._done?.();
-  }, []);
+  const done = useCallback(() => doneNow.current?.(), []);
 
-  /** "Search now" on heard text (also used when auto-send was not offered). */
-  const sendNow = useCallback(() => {
-    const s = current.current;
-    if (s.kind === 'heard') sendOnce(session.current, s.text);
-  }, [sendOnce]);
-
-  /** "Edit": stop the auto-send and hand the text to the text box. */
-  const edit = useCallback((): string => {
-    const s = current.current;
-    const text = s.kind === 'heard' ? s.text : s.kind === 'listening' ? (s.heard + ' ' + s.interim).trim() : '';
-    cancel();
-    return text;
-  }, [cancel]);
-
-  // Leaving the tab cancels listening and any pending send; so does closing the panel.
+  // Leaving the tab cancels listening; so does closing the panel.
   useEffect(() => {
     const onHide = () => document.hidden && cancel();
     document.addEventListener('visibilitychange', onHide);
@@ -285,5 +224,5 @@ export function useVoiceSearch(onSend: (text: string) => void) {
     };
   }, [cancel]);
 
-  return { state, start, cancel, done, edit, sendNow };
+  return { state, start, cancel, done };
 }

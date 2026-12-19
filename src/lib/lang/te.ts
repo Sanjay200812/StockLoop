@@ -837,4 +837,12 @@ export const te: Record<string, string> = {
   "Voice search stopped. Please try again.": "మాట్లాడి వెతకడం ఆగిపోయింది. మళ్లీ ప్రయత్నించండి.",
   "Speak again": "మళ్లీ మాట్లాడండి",
   "Is this right? Search it, speak again, or edit it.": "ఇది సరైనదేనా? వెతకండి, మళ్లీ మాట్లాడండి, లేదా మార్చండి.",
+  "Searching in {area}": "{area}లో వెతుకుతున్నాం",
+  "You can choose the area after you ask.": "అడిగిన తర్వాత ప్రాంతం ఎంచుకోవచ్చు.",
+  "Change area": "ప్రాంతం మార్చండి",
+  "Stop and search": "ఆపి వెతకండి",
+  "Listening… tap to search": "వింటున్నాను… వెతకడానికి నొక్కండి",
+  "Tap and say what you need": "నొక్కి మీకు ఏం కావాలో చెప్పండి",
+  "Your browser turns your speech into text, and may use its online speech service. StockLoop does not record or keep any audio.": "మీ బ్రౌజర్ మీ మాటను అక్షరాలుగా మారుస్తుంది, దీనికి దాని ఆన్‌లైన్ సేవను వాడవచ్చు. StockLoop ఏ ఆడియోనూ రికార్డ్ చేయదు, దాచదు.",
+  "Or type: 8 packs of takeaway boxes": "లేదా టైప్ చేయండి: 8 ప్యాకెట్ల టేక్‌అవే బాక్సులు",
 };

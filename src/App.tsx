@@ -9,6 +9,7 @@ import type { Shop } from './lib/types';
 import { Empty, Loading } from './components/ui';
 import { Logo } from './components/Logo';
 import { IntroSplash } from './components/IntroSplash';
+import { AskAiFloating } from './components/StockAssistant';
 import { LanguageAsk, LanguagePicker, LanguageSwitch } from './components/Language';
 import { useSpotlight } from './components/HeroArt';
 import { useLanguage } from './lib/i18n';
@@ -100,6 +101,7 @@ export default function App() {
         </Routes>
       </main>
       {!authPage && <Footer />}
+      {!authPage && <AskAiFloating />}
     </>
   );
 }
