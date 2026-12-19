@@ -31,11 +31,10 @@ const HOME: [number, number] = [80.45, 16.3]; // Guntur
 const CITIES: [number, number][] = [
   [77.2, 28.6], [72.9, 19.1], [88.4, 22.6], [80.3, 13.1], [77.6, 13.0], [78.5, 17.4], [75.8, 26.9], [85.1, 25.6],
 ];
-// Steel and green, to sit on the dark gunmetal hero.
-const GREEN = [52, 168, 108];
-const LIGHT = [150, 170, 162];
+const GREEN = [24, 121, 78];
+const LIGHT = [70, 160, 115];
 const GOLD = [212, 164, 58];
-const PALETTE = ['#2fa36b', '#46b583', '#7fdcac', '#aeb8b3', '#d4a43a', '#46b583'];
+const PALETTE = ['#18794e', '#2a9a66', '#46b583', '#7cc49a', '#d4a43a', '#2a9a66'];
 const GAP = 26;
 
 type P = { x: number; y: number };
@@ -149,7 +148,7 @@ export function HeroArt() {
       sctx.clearRect(0, 0, w, h);
       // India: a soft shadow below, then the dots (gives it depth)
       const dot = wide ? 2.6 : 2.1;
-      sctx.fillStyle = 'rgba(0,0,0,0.45)';
+      sctx.fillStyle = 'rgba(15,60,40,0.07)';
       for (const d of MAP_DOTS) {
         const q = project(d, 0.05);
         sctx.fillRect(q.x - dot * 0.6, q.y - dot * 0.6, dot * 1.2 * q.s, dot * 1.2 * q.s);
