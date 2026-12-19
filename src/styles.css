@@ -973,7 +973,12 @@ html.auth-page body {
 .ai-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(16, 70, 45, 0.4); }
 .ai-fab:focus-visible { outline: 4px solid rgba(24, 121, 78, 0.45); outline-offset: 3px; }
 html[data-intro="on"] .ai-fab { opacity: 0; pointer-events: none; }
-@media (max-width: 520px) { .ai-fab { min-height: 54px; padding: 0 1.1rem 0 0.95rem; } }
+/* Phones: a small round icon, so it covers as little as possible (the name stays for screen readers). */
+@media (max-width: 520px) {
+  .ai-fab { width: 52px; height: 52px; min-height: 0; padding: 0; justify-content: center; right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+  .ai-fab svg { width: 24px; height: 24px; }
+  .ai-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (prefers-reduced-motion: reduce) { .ai-voice.on .ai-mic::before, .ai-voice.on .ai-mic::after, .ai-spinner { animation: none; } }
 /* Room under the footer so the floating Ask AI button never covers its last line. */
 .site-footer { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }

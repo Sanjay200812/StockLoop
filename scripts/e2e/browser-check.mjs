@@ -517,6 +517,12 @@ async function flow(browser, label, contextOptions, app) {
 
   // The floating Ask AI button works from another page and keeps the chosen area.
   await page.goto(new URL('/contact', page.url()).href);
+  {
+    const fab = await page.getByTestId('ai-fab').boundingBox();
+    const round = Math.abs(fab.width - fab.height) < 2 && fab.width <= 56;
+    expect(label === 'phone' ? round : fab.width > fab.height, `the floating Ask AI button is ${label === 'phone' ? 'a small round icon on phones' : 'labelled on desktop'} (${Math.round(fab.width)}x${Math.round(fab.height)})`);
+    expect((await page.getByRole('button', { name: 'Ask AI' }).count()) >= 1, 'the floating button keeps its "Ask AI" name for screen readers');
+  }
   await page.getByTestId('ai-fab').click();
   await aiBox.waitFor();
   await aiBox.getByText('Searching in Narasaraopet').waitFor();
