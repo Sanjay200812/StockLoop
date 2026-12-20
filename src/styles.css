@@ -1072,3 +1072,6 @@ p, .note, .hero-lead { text-wrap: pretty; }
 .join-banner { background-image: var(--grain), linear-gradient(120deg, #145234, #18794e 60%, #1f6f4a); }
 .good-card::before { width: 3px; }
 @media (max-width: 560px) { .brand-name { font-size: 1.12rem; } }
+/* the mobile sign-in code hint */
+.demo-code { display: inline-block; margin-top: 0.15rem; padding: 0.2rem 0.55rem; border-radius: 8px; background: var(--brand-soft); color: var(--brand-dark); }
+.demo-code strong { letter-spacing: 0.08em; }

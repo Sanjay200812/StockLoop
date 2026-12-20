@@ -843,4 +843,5 @@ export const hi: Record<string, string> = {
   "Tap and say what you need": "टैप करें और बताएं क्या चाहिए",
   "Your browser turns your speech into text, and may use its online speech service. StockLoop does not record or keep any audio.": "आपका ब्राउज़र आपकी आवाज़ को शब्दों में बदलता है और इसके लिए अपनी ऑनलाइन सेवा इस्तेमाल कर सकता है। StockLoop कोई आवाज़ रिकॉर्ड या सेव नहीं करता।",
   "Or type: 8 packs of takeaway boxes": "या टाइप करें: टेकअवे बॉक्स के 8 पैक",
+  "For demo, use code": "डेमो के लिए यह कोड डालें:",
 };

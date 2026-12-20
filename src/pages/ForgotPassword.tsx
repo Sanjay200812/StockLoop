@@ -186,7 +186,7 @@ export default function ForgotPassword() {
             </form>
           ) : (
             <form className="auth-form" onSubmit={verifyCode} noValidate>
-              <Field label={t('6-digit code sent to {phone}', { phone: formatMobile(codeSentTo) })} htmlFor="fp-code">
+              <Field label={t('6-digit code sent to {phone}', { phone: formatMobile(codeSentTo) })} htmlFor="fp-code" hint={<span className="demo-code">{t('For demo, use code')} <strong>123456</strong></span>}>
                 <input id="fp-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
               </Field>
               <div className="actions">

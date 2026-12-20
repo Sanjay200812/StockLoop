@@ -843,4 +843,5 @@ export const te: Record<string, string> = {
   "Tap and say what you need": "నొక్కి మీకు ఏం కావాలో చెప్పండి",
   "Your browser turns your speech into text, and may use its online speech service. StockLoop does not record or keep any audio.": "మీ బ్రౌజర్ మీ మాటను అక్షరాలుగా మారుస్తుంది, దీనికి దాని ఆన్‌లైన్ సేవను వాడవచ్చు. StockLoop ఏ ఆడియోనూ రికార్డ్ చేయదు, దాచదు.",
   "Or type: 8 packs of takeaway boxes": "లేదా టైప్ చేయండి: 8 ప్యాకెట్ల టేక్‌అవే బాక్సులు",
+  "For demo, use code": "డెమో కోసం ఈ కోడ్ వాడండి:",
 };
